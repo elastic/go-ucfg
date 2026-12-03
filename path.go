@@ -91,9 +91,20 @@ func parsePathWithOpts(in string, opts *options) cfgPath {
 	return parsePath(in, opts.pathSep, opts.maxIdx, opts.enableNumKeys, opts.escapePath)
 }
 
+// mayBeNumber reports whether strconv.ParseInt(s, 0, 64) could succeed. Almost
+// every config key is a plain name, and ParseInt allocates an error for each
+// one it rejects, so rule those out first.
+func mayBeNumber(s string) bool {
+	if s == "" {
+		return false
+	}
+	c := s[0]
+	return c >= '0' && c <= '9' || c == '+' || c == '-'
+}
+
 func parseField(in string, maxIdx int64, enableNumKeys bool) field {
 	// If numeric keys are not enabled, fallback to the original implementation
-	if !enableNumKeys {
+	if !enableNumKeys && mayBeNumber(in) {
 		idx, err := strconv.ParseInt(in, 0, 64)
 		// Limit index value to the configurable max.
 		// If the idx > opts.maxIdx treat it as a regular named field.
